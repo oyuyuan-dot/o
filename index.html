@@ -34,7 +34,7 @@
     }
     p {
       font-size: 1.3rem;
-      opacity: 0.9;
+      opacity: 0.95;
       line-height: 1.6;
     }
     .result-title {
@@ -50,13 +50,13 @@
     }
     .hint {
       font-size: 1rem;
-      opacity: 0.7;
+      opacity: 0.75;
       margin-top: 30px;
     }
     /* 不同階段的背景顏色 */
     body.idle { background-color: #2f3640; }
-    body.waiting { background-color: #c23616; }
-    body.ready { background-color: #44bd32; }
+    body.waiting { background-color: #ff78a8; } /* 粉色 */
+    body.ready { background-color: #a55eea; }   /* 亮紫色 */
     body.result { background-color: #273c75; }
   </style>
 </head>
@@ -64,7 +64,7 @@
 
   <div class="container" id="screen">
     <h1>⚡ 反應力測試</h1>
-    <p>畫面變成<strong style="color:#4cd137;">綠色</strong>時，立刻點擊螢幕！</p>
+    <p>畫面變成<strong style="color:#d6a2e8;">亮紫色</strong>時，立刻點擊螢幕！</p>
     <p class="hint">（點擊任意處開始）</p>
   </div>
 
@@ -72,7 +72,7 @@
     const body = document.body;
     const screen = document.getElementById('screen');
 
-    // 遊戲狀態: idle(待機), waiting(等待變綠), ready(已變綠可點擊), result(顯示結果)
+    // 遊戲狀態: idle(待機), waiting(等待變亮紫), ready(已變亮紫可點擊), result(顯示結果)
     let state = 'idle';
     let timeoutId = null;
     let startTime = 0;
@@ -84,8 +84,8 @@
 
     function startWaiting() {
       setScreen('waiting', `
-        <h1>等待綠色...</h1>
-        <p>先別急，變綠再點！</p>
+        <h1>等待亮紫色...</h1>
+        <p>先別急，變亮紫再點！</p>
       `);
       state = 'waiting';
 
@@ -119,8 +119,8 @@
         clearTimeout(timeoutId);
         state = 'result';
         setScreen('result', `
-          <h1>太快了！</h1>
-          <p>還沒變綠你就點了，偷跑不算喔。</p>
+          <div class="result-title">偷按就吃我雞吧(指雞排)</div>
+          <p>還沒變亮紫你就點了，你是給吧。</p>
           <p class="hint">（點擊任意處再試一次）</p>
         `);
       } else if (state === 'ready') {
