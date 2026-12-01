@@ -1,1 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>反應力測試</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+    body {
+      font-family: "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background-color: #1e272e;
+      color: #ffffff;
+      text-align: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    .container {
+      padding: 20px;
+      max-width: 600px;
+    }
+    h1 {
+      font-size: 3rem;
+      margin-bottom: 16px;
+      letter-spacing: 2px;
+    }
+    p {
+      font-size: 1.3rem;
+      opacity: 0.9;
+      line-height: 1.6;
+    }
+    .result-title {
+      font-size: 4rem;
+      font-weight: bold;
+      margin: 20px 0;
+      color: #ffdd59;
+      text-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+    .time-text {
+      font-size: 1.6rem;
+      margin-bottom: 24px;
+    }
+    .hint {
+      font-size: 1rem;
+      opacity: 0.7;
+      margin-top: 30px;
+    }
+    /* 不同階段的背景顏色 */
+    body.idle { background-color: #2f3640; }
+    body.waiting { background-color: #c23616; }
+    body.ready { background-color: #44bd32; }
+    body.result { background-color: #273c75; }
+  </style>
+</head>
+<body class="idle">
 
+  <div class="container" id="screen">
+    <h1>⚡ 反應力測試</h1>
+    <p>畫面變成<strong style="color:#4cd137;">綠色</strong>時，立刻點擊螢幕！</p>
+    <p class="hint">（點擊任意處開始）</p>
+  </div>
+
+  <script>
+    const body = document.body;
+    const screen = document.getElementById('screen');
+
+    // 遊戲狀態: idle(待機), waiting(等待變綠), ready(已變綠可點擊), result(顯示結果)
+    let state = 'idle';
+    let timeoutId = null;
+    let startTime = 0;
+
+    function setScreen(className, htmlContent) {
+      body.className = className;
+      screen.innerHTML = htmlContent;
+    }
+
+    function startWaiting() {
+      setScreen('waiting', `
+        <h1>等待綠色...</h1>
+        <p>先別急，變綠再點！</p>
+      `);
+      state = 'waiting';
+
+      // 隨機等待 1.5 到 4.5 秒
+      const randomDelay = Math.floor(Math.random() * 3000) + 1500;
+      timeoutId = setTimeout(() => {
+        state = 'ready';
+        startTime = performance.now();
+        setScreen('ready', `
+          <h1>點！！</h1>
+          <p>快點擊螢幕！</p>
+        `);
+      }, randomDelay);
+    }
+
+    function getRankMessage(ms) {
+      if (ms < 220) {
+        return "開了吧？";
+      } else if (ms <= 350) {
+        return "你是振嘉";
+      } else {
+        return "你是給";
+      }
+    }
+
+    body.addEventListener('pointerdown', () => {
+      if (state === 'idle' || state === 'result') {
+        startWaiting();
+      } else if (state === 'waiting') {
+        // 偷跑搶點
+        clearTimeout(timeoutId);
+        state = 'result';
+        setScreen('result', `
+          <h1>太快了！</h1>
+          <p>還沒變綠你就點了，偷跑不算喔。</p>
+          <p class="hint">（點擊任意處再試一次）</p>
+        `);
+      } else if (state === 'ready') {
+        // 計算反應時間
+        const endTime = performance.now();
+        const reactionTime = Math.round(endTime - startTime);
+        const verdict = getRankMessage(reactionTime);
+
+        state = 'result';
+        setScreen('result', `
+          <p class="time-text">你的反應時間：<strong>${reactionTime} ms</strong></p>
+          <div class="result-title">${verdict}</div>
+          <p class="hint">（點擊任意處再測一次）</p>
+        `);
+      }
+    });
+  </script>
+
+</body>
+</html>
