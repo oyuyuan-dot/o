@@ -58,6 +58,19 @@
     body.waiting { background-color: #ff78a8; } /* 粉色 */
     body.ready { background-color: #a55eea; }   /* 亮紫色 */
     body.result { background-color: #273c75; }
+
+    /* 只有作者看得懂的極小狀態指示點 */
+    #author-dot {
+      position: fixed;
+      bottom: 6px;
+      right: 6px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background-color: rgba(255, 255, 255, 0.35);
+      display: none;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body class="idle">
@@ -67,31 +80,43 @@
     <p>畫面變成<strong style="color:#d6a2e8;">亮紫色</strong>時，立刻點擊螢幕！</p>
     <p class="hint">（點擊任意處開始）</p>
   </div>
+  <div id="author-dot"></div>
 
   <script>
     const body = document.body;
     const screen = document.getElementById('screen');
+    const authorDot = document.getElementById('author-dot');
 
     // 遊戲狀態: idle(待機), waiting(等待變亮紫), ready(已變亮紫可點擊), result(顯示結果)
     let state = 'idle';
     let timeoutId = null;
+    let cheatTimeoutId = null;
     let startTime = 0;
 
-    // 隱藏秘技輸入紀錄
-    let secretBuffer = '';
-    const secretCode = '114514';
-    const secretUrl = 'https://youtu.be/m7A-BqlAGuM?si=85wyiIZ742mLJAZm';
+    // 鍵盤指令監聽（支援多個隱藏指令）
+    let keyBuffer = '';
+    const youtubeCode = '114514';
+    const youtubeUrl = 'https://youtu.be/m7A-BqlAGuM?si=85wyiIZ742mLJAZm';
+    const authorCode = 'oyuyuan';
+    let godMode = false;
 
     document.addEventListener('keydown', (e) => {
-      // 只記錄單一字元按鍵（例如數字鍵）
       if (e.key.length === 1) {
-        secretBuffer += e.key;
-        // 保留最後 6 個字元比對
-        if (secretBuffer.length > secretCode.length) {
-          secretBuffer = secretBuffer.slice(-secretCode.length);
+        keyBuffer += e.key.toLowerCase();
+        if (keyBuffer.length > 15) {
+          keyBuffer = keyBuffer.slice(-15);
         }
-        if (secretBuffer === secretCode) {
-          window.location.href = secretUrl;
+
+        // 114514 跳轉彩蛋
+        if (keyBuffer.endsWith(youtubeCode)) {
+          window.location.href = youtubeUrl;
+        }
+
+        // 作者專屬自動點擊開關
+        if (keyBuffer.endsWith(authorCode)) {
+          godMode = !godMode;
+          authorDot.style.display = godMode ? 'block' : 'none';
+          keyBuffer = ''; // 清空避免重複觸發
         }
       }
     });
@@ -101,7 +126,23 @@
       screen.innerHTML = htmlContent;
     }
 
+    function finishReaction() {
+      const endTime = performance.now();
+      const reactionTime = Math.round(endTime - startTime);
+      const verdict = getRankMessage(reactionTime);
+
+      state = 'result';
+      setScreen('result', `
+        <p class="time-text">你的反應時間：<strong>${reactionTime} ms</strong></p>
+        <div class="result-title">${verdict}</div>
+        <p class="hint">（點擊任意處再測一次）</p>
+      `);
+    }
+
     function startWaiting() {
+      clearTimeout(timeoutId);
+      clearTimeout(cheatTimeoutId);
+
       setScreen('waiting', `
         <h1>等待亮紫色...</h1>
         <p>先別急，變亮紫再點！</p>
@@ -117,6 +158,16 @@
           <h1>點！！</h1>
           <p>快點擊螢幕！</p>
         `);
+
+        // 若開啟作者外掛模式，自動在 135~165ms 內精準觸發點擊
+        if (godMode) {
+          const fakeDelay = Math.floor(Math.random() * 30) + 135;
+          cheatTimeoutId = setTimeout(() => {
+            if (state === 'ready') {
+              finishReaction();
+            }
+          }, fakeDelay);
+        }
       }, randomDelay);
     }
 
@@ -136,6 +187,7 @@
       } else if (state === 'waiting') {
         // 偷跑搶點
         clearTimeout(timeoutId);
+        clearTimeout(cheatTimeoutId);
         state = 'result';
         setScreen('result', `
           <div class="result-title">偷按是給</div>
@@ -143,17 +195,8 @@
           <p class="hint">（點擊任意處再試一次）</p>
         `);
       } else if (state === 'ready') {
-        // 計算反應時間
-        const endTime = performance.now();
-        const reactionTime = Math.round(endTime - startTime);
-        const verdict = getRankMessage(reactionTime);
-
-        state = 'result';
-        setScreen('result', `
-          <p class="time-text">你的反應時間：<strong>${reactionTime} ms</strong></p>
-          <div class="result-title">${verdict}</div>
-          <p class="hint">（點擊任意處再測一次）</p>
-        `);
+        clearTimeout(cheatTimeoutId);
+        finishReaction();
       }
     });
   </script>
