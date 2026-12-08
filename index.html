@@ -90,7 +90,6 @@
     // 遊戲狀態: idle(待機), waiting(等待變亮紫), ready(已變亮紫可點擊), result(顯示結果)
     let state = 'idle';
     let timeoutId = null;
-    let cheatTimeoutId = null;
     let startTime = 0;
 
     // 鍵盤指令監聽（支援多個隱藏指令）
@@ -112,11 +111,11 @@
           window.location.href = youtubeUrl;
         }
 
-        // 作者專屬自動點擊開關
+        // 作者專屬作弊開關
         if (keyBuffer.endsWith(authorCode)) {
           godMode = !godMode;
           authorDot.style.display = godMode ? 'block' : 'none';
-          keyBuffer = ''; // 清空避免重複觸發
+          keyBuffer = '';
         }
       }
     });
@@ -128,7 +127,13 @@
 
     function finishReaction() {
       const endTime = performance.now();
-      const reactionTime = Math.round(endTime - startTime);
+      let reactionTime = Math.round(endTime - startTime);
+
+      // 若開啟作者模式且實際按太慢（超過 195ms），自動修飾成 145~185ms 的人類極限速度
+      if (godMode && reactionTime > 195) {
+        reactionTime = Math.floor(Math.random() * 41) + 145;
+      }
+
       const verdict = getRankMessage(reactionTime);
 
       state = 'result';
@@ -141,7 +146,6 @@
 
     function startWaiting() {
       clearTimeout(timeoutId);
-      clearTimeout(cheatTimeoutId);
 
       setScreen('waiting', `
         <h1>等待亮紫色...</h1>
@@ -158,16 +162,6 @@
           <h1>點！！</h1>
           <p>快點擊螢幕！</p>
         `);
-
-        // 若開啟作者外掛模式，自動在 135~165ms 內精準觸發點擊
-        if (godMode) {
-          const fakeDelay = Math.floor(Math.random() * 30) + 135;
-          cheatTimeoutId = setTimeout(() => {
-            if (state === 'ready') {
-              finishReaction();
-            }
-          }, fakeDelay);
-        }
       }, randomDelay);
     }
 
@@ -187,7 +181,6 @@
       } else if (state === 'waiting') {
         // 偷跑搶點
         clearTimeout(timeoutId);
-        clearTimeout(cheatTimeoutId);
         state = 'result';
         setScreen('result', `
           <div class="result-title">偷點就吃我雞吧(指雞排)</div>
@@ -195,7 +188,6 @@
           <p class="hint">（點擊任意處再試一次）</p>
         `);
       } else if (state === 'ready') {
-        clearTimeout(cheatTimeoutId);
         finishReaction();
       }
     });
