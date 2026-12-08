@@ -77,6 +77,25 @@
     let timeoutId = null;
     let startTime = 0;
 
+    // 隱藏秘技輸入紀錄
+    let secretBuffer = '';
+    const secretCode = '114514';
+    const secretUrl = 'https://youtu.be/m7A-BqlAGuM?si=85wyiIZ742mLJAZm';
+
+    document.addEventListener('keydown', (e) => {
+      // 只記錄單一字元按鍵（例如數字鍵）
+      if (e.key.length === 1) {
+        secretBuffer += e.key;
+        // 保留最後 6 個字元比對
+        if (secretBuffer.length > secretCode.length) {
+          secretBuffer = secretBuffer.slice(-secretCode.length);
+        }
+        if (secretBuffer === secretCode) {
+          window.location.href = secretUrl;
+        }
+      }
+    });
+
     function setScreen(className, htmlContent) {
       body.className = className;
       screen.innerHTML = htmlContent;
@@ -119,8 +138,8 @@
         clearTimeout(timeoutId);
         state = 'result';
         setScreen('result', `
-          <div class="result-title">偷按就吃我雞吧(指雞排)</div>
-          <p>還沒變亮紫你就點了，你是給吧。</p>
+          <div class="result-title">偷按是給</div>
+          <p>還沒變亮紫你就點了，偷跑不算喔。</p>
           <p class="hint">（點擊任意處再試一次）</p>
         `);
       } else if (state === 'ready') {
